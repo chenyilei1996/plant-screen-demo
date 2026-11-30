@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 8328 现役版 Pro 打磨：布局/内容零改动，仅升级面板质感（发光描边/胶囊条/刻度环/深空背景）。 -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>业务版 · 四屏｜A 事业部智能工厂中控（2026-11-11 中控风格 · Pro）</title>
+<style>
+/* ==========================================================
+   设计基因完全沿用 v1_四屏拼接_现场全景（深蓝工业体系）：
+   深蓝底 + 单一青色高亮；绿=达标 黄=预警 红=真异常；
+   面板 = 半透明蓝底 + 细边框；DIN 系数字；3m 观看距离字号阶梯。
+   内容 = 业务笔记八条（2026-11-10 记录）：
+   生产实时/近期进度 · 设备状态四工艺 · 注塑OEE+产出 · 装配产出
+   品质不良TOP+巡检率 · 订单出货 · 实时库存 · 出勤+人均产出
+   ========================================================== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --cy: #22d3ee; --ok: #34d399; --warn: #fbbf24; --alarm: #f87171;
+  --txt: #e8f4ff; --dim: #8ba3c4;
+  --pnl: rgba(8, 20, 40, .58);
+  --pnl-b: rgba(120, 190, 240, .15);
+  --hair: rgba(120, 190, 240, .10);
+  --num: "Bahnschrift", "DIN Alternate", "Avenir Next Condensed", "PingFang SC", sans-serif;
+  --ff: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --fs-hero: 84px; --fs-num: 50px; --fs-title: 30px; --fs-label: 26px; --fs-sub: 19px;
+}
+html, body { height: 100%; }
+body { font-family: var(--ff); background: #04070d; color: var(--txt); overflow: hidden; -webkit-font-smoothing: antialiased; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.dm { display: inline-block; font-size: var(--fs-sub); padding: 2px 10px; border: 1px solid rgba(34,211,238,.45); color: #9fe3f2; letter-spacing: 1px; border-radius: 2px; }
+
+#viewport { position: fixed; inset: 0; overflow: hidden; }
+#canvas { position: absolute; width: 3840px; height: 2160px; transform-origin: 0 0; background: #030609; }
+.quad { position: absolute; width: 1920px; height: 1080px; overflow: hidden;
+  background: radial-gradient(1100px 520px at 50% -120px, rgba(34,211,238,.06), rgba(0,0,0,0) 70%), #050a14; }
+#q-tl { left: 0; top: 0; } #q-tr { left: 1920px; top: 0; }
+#q-bl { left: 0; top: 1080px; } #q-br { left: 1920px; top: 1080px; }
+body.standalone #canvas { width: 1920px; height: 1080px; }
+body.standalone .quad { display: none; }
+body.standalone.q-tl #q-tl, body.standalone.q-tr #q-tr,
+body.standalone.q-bl #q-bl, body.standalone.q-br #q-br { display: block; left: 0; top: 0; }
+#bezel { position: absolute; inset: 0; pointer-events: none; z-index: 30; display: none; }
+body.preview #bezel { display: block; }
+.bz { position: absolute; background: #000; }
+
+/* ---------- 页头（沿用 v1：▎品牌 + 英文副标 + 时钟） ---------- */
+.hd { position: absolute; left: 36px; top: 20px; width: 1848px; height: 74px;
+  display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--hair); }
+.hd .tbar { width: 9px; height: 34px; background: var(--cy); box-shadow: 0 0 14px rgba(34,211,238,.55); }
+.hd b { font-size: 29px; letter-spacing: 3px; font-weight: 600; white-space: nowrap; }
+.hd em { font-style: normal; font-size: var(--fs-sub); letter-spacing: 4px; color: var(--dim); white-space: nowrap; }
+.hdR { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+.hdR .dt { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+.hdR .clk { font-family: var(--num); font-size: 44px; letter-spacing: -1px; color: var(--txt); line-height: 1; }
+.hdR .clk.big { font-size: 58px; }
+.hd .k2 { font-size: 19px; letter-spacing: 3px; color: var(--dim); font-weight: 400; }
+
+/* ---------- 面板骨架 ---------- */
+.p { position: absolute; background: linear-gradient(180deg, rgba(10,24,48,.72), rgba(6,16,34,.42));
+  border: 1px solid var(--pnl-b); overflow: hidden; }
+.ph { display: flex; align-items: center; gap: 14px; padding: 16px 26px 12px; border-bottom: 1px solid var(--hair); }
+.ph .tbar { width: 8px; height: 24px; background: var(--cy); flex: none; }
+.ph b { font-size: 26px; letter-spacing: 2px; font-weight: 600; }
+.ph em { font-style: normal; font-size: var(--fs-sub); letter-spacing: 3px; color: var(--dim); margin-left: 14px; }
+.ph .sp { margin-left: auto; }
+.pb { position: absolute; left: 0; right: 0; }
+
+/* ---------- 通用条形 / 环 / 迷你趋势 ---------- */
+.bar { position: relative; height: 10px; background: rgba(120,190,240,.12); overflow: hidden; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #0e9cb8, var(--cy)); box-shadow: 0 0 10px rgba(34,211,238,.35); }
+.bar i.ok { background: linear-gradient(90deg, #1d8f6f, var(--ok)); }
+.bar i.warn { background: linear-gradient(90deg, #b3812a, var(--warn)); }
+.bar i.alarm { background: linear-gradient(90deg, #a03c37, var(--alarm)); }
+.bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #fff; opacity: .85; }
+.spark { display: block; }
+
+/* ---------- 底部指标条（沿用 v1 BL 底栏形态） ---------- */
+.strip { position: absolute; left: 36px; top: 844px; width: 1848px; height: 100px;
+  border: 1px solid var(--pnl-b); background: var(--pnl); display: flex; align-items: stretch; }
+.strip .it { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; border-left: 1px solid var(--hair); }
+.strip .it:first-child { border-left: none; }
+.strip .v { font-family: var(--num); font-size: 40px; letter-spacing: -1px; line-height: 1; color: var(--txt); }
+.strip .v u { font-size: 20px; text-decoration: none; color: var(--dim); margin-left: 5px; letter-spacing: 0; }
+.strip .v.cy { color: var(--cy); } .strip .v.ok { color: var(--ok); }
+.strip .v.warn { color: var(--warn); } .strip .v.alarm { color: var(--alarm); }
+.strip .k { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 2px; }
+.note { position: absolute; left: 38px; top: 962px; font-size: var(--fs-sub); color: rgba(139,163,196,.75); letter-spacing: 1px; }
+
+/* ==========================================================
+   TL · 生产实时进度 + 轮播舞台（宣传片位）
+   ========================================================== */
+#tlStats .row { padding: 6px 26px 0; border-top: 1px solid var(--hair); }
+#tlStats .row:first-child { border-top: none; }
+#tlStats .k { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 2px; display: flex; justify-content: space-between; }
+#tlStats .k em { font-style: normal; color: rgba(139,163,196,.7); letter-spacing: 0; }
+#tlStats .v { font-family: var(--num); font-size: 36px; letter-spacing: -1px; line-height: 1.05; color: var(--txt); margin: 1px 0 3px; }
+#tlStats .v u { font-size: 19px; text-decoration: none; color: var(--dim); margin-left: 5px; }
+#tlStats .v.cy { color: var(--cy); } #tlStats .v.warn { color: var(--warn); }
+#tlStats .bar { height: 5px; margin-bottom: 7px; }
+
+.tlSec { margin: 6px 26px 0; padding: 8px 0 0; border-top: 1px solid var(--hair); }
+.tlSec .tk { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 2px; display: flex; justify-content: space-between; }
+.tlSec .tk em { font-style: normal; color: rgba(139,163,196,.7); letter-spacing: 0; }
+.tlSec .rail { position: relative; height: 12px; background: rgba(120,190,240,.10); margin-top: 7px; }
+.tlSec .rail i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(14,156,184,.85), rgba(34,211,238,.85)); }
+.tlSec .rail u { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #fff; box-shadow: 0 0 8px rgba(255,255,255,.5); }
+.tlSec .tw { display: flex; justify-content: space-between; font-size: var(--fs-sub); color: var(--dim); margin-top: 6px; }
+.tlSec .tw b { color: var(--cy); font-family: var(--num); font-weight: 400; font-size: 21px; }
+.tlSec .pr2 { display: flex; align-items: center; gap: 12px; padding: 6px 0 0; }
+.tlSec .pk { flex: none; width: 92px; font-size: 19px; color: var(--txt); letter-spacing: 1px; }
+.tlSec .pbar { flex: 1; height: 7px; background: rgba(120,190,240,.12); position: relative; }
+.tlSec .pbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cy); }
+.tlSec .pbar i.ok { background: var(--ok); }
+.tlSec .pbar i.warn { background: var(--warn); }
+.tlSec .pr2 b { flex: none; width: 84px; text-align: right; font-family: var(--num); font-size: 22px; font-weight: 400; color: var(--txt); }
+.tlSec .pr2 b.ok { color: var(--ok); }
+.tlSec .pr2 b.warn { color: var(--warn); }
+
+/* 轮播舞台：位置沿用原版上排（厂区全景 / 车间内景 / 宣传片） */
+.stageWrap { position: absolute; left: 0; right: 0; top: 52px; bottom: 76px; overflow: hidden;
+  background: radial-gradient(900px 420px at 50% 0%, rgba(34,211,238,.07), rgba(0,0,0,0) 70%), #06101f; }
+.scene { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
+.scene.on { opacity: 1; }
+.scene > svg { display: block; width: 100%; height: 100%; }
+.scene .wm { position: absolute; right: 18px; top: 14px; font-size: var(--fs-sub); color: var(--dim);
+  border: 1px solid rgba(139,163,196,.35); padding: 3px 10px; letter-spacing: 2px; }
+.scene video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sTabs { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 14px; }
+.stab { position: relative; appearance: none; background: rgba(8,20,40,.72); border: 1px solid var(--pnl-b);
+  color: var(--dim); font-family: var(--ff); font-size: 19px; letter-spacing: 2px;
+  padding: 9px 22px 11px; cursor: pointer; overflow: hidden; }
+.stab.on { color: var(--txt); border-color: rgba(34,211,238,.7); }
+.stab .pr { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--cy); width: 0; }
+#sc3 .poster { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 18px; background: linear-gradient(180deg, #0a1830 0%, #050b16 100%); }
+.playBtn { width: 104px; height: 104px; border: 2px solid rgba(34,211,238,.8); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(34,211,238,.25); }
+.playBtn::after { content: ''; margin-left: 10px; border-left: 32px solid var(--cy);
+  border-top: 19px solid transparent; border-bottom: 19px solid transparent; }
+#sc3 .pt { font-size: 34px; letter-spacing: 6px; color: var(--txt); }
+#sc3 .ps { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 2px; }
+.chapters { position: absolute; left: 24px; bottom: 20px; display: flex; gap: 12px; }
+.chapters .ch { border: 1px solid var(--pnl-b); background: rgba(8,20,40,.72); padding: 10px 18px; }
+.chapters .ch b { display: block; font-size: 21px; color: var(--txt); letter-spacing: 2px; font-weight: 600; }
+.chapters .ch s { display: block; text-decoration: none; font-size: var(--fs-sub); color: var(--dim); margin-top: 3px; }
+
+/* ==========================================================
+   TR · 设备运行 · 注塑 OEE · 产出
+   ========================================================== */
+.oeeWrap { display: flex; align-items: center; padding: 18px 24px 0; gap: 8px; }
+.oeeRing { flex: none; }
+.oeeRing .val { font-family: var(--num); font-size: 52px; letter-spacing: -2px; fill: var(--txt); }
+.oeeRing .lab { font-size: 19px; fill: var(--dim); letter-spacing: 3px; }
+.oeeAPQ { flex: 1; padding-left: 10px; }
+.oeeAPQ .r { padding: 10px 0 12px; border-top: 1px solid var(--hair); }
+.oeeAPQ .r:first-child { border-top: none; }
+.oeeAPQ .k { display: flex; justify-content: space-between; font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+.oeeAPQ .k b { color: var(--txt); font-family: var(--num); font-size: 24px; font-weight: 400; }
+.oeeAPQ .bar { height: 8px; margin-top: 7px; }
+.oeeAPQ .bar u { background: var(--warn); }
+#trFormula { padding: 14px 26px 0; font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+#trFormula b { color: var(--txt); font-family: var(--num); font-weight: 400; }
+
+.outRow { padding: 20px 26px 0; }
+.outRow + .outRow { border-top: 1px solid var(--hair); margin-top: 18px; }
+.outRow .k { display: flex; justify-content: space-between; font-size: 22px; color: var(--txt); letter-spacing: 2px; }
+.outRow .k em { font-style: normal; font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+.outRow .v { font-family: var(--num); font-size: 58px; letter-spacing: -2px; color: var(--cy); line-height: 1.15; margin: 6px 0 10px; }
+.outRow .v u { font-size: 24px; text-decoration: none; color: var(--dim); margin-left: 6px; letter-spacing: 0; }
+.outRow .v b { font-size: 32px; color: var(--txt); font-weight: 400; margin-left: 16px; letter-spacing: -.5px; }
+.outRow .s { font-size: var(--fs-sub); color: var(--dim); margin-top: 8px; }
+
+.sumHero { display: flex; align-items: baseline; gap: 16px; padding: 20px 26px 16px; }
+.sumHero .v { font-family: var(--num); font-size: 64px; letter-spacing: -2px; color: var(--cy); line-height: 1; }
+.sumHero .v u { font-size: 24px; text-decoration: none; color: var(--dim); margin-left: 6px; letter-spacing: 0; }
+.sumHero .s { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+.sumG { display: grid; grid-template-columns: 1fr 1fr; padding: 0 26px; }
+.sumG .c { border-top: 1px solid var(--hair); padding: 14px 0 16px; }
+.sumG .c:nth-child(2n) { border-left: 1px solid var(--hair); padding-left: 22px; }
+.sumG .v { font-family: var(--num); font-size: 44px; letter-spacing: -1px; color: var(--txt); line-height: 1.15; }
+.sumG .v.ok { color: var(--ok); } .sumG .v.alarm { color: var(--alarm); }
+.sumG .v u { font-size: 20px; text-decoration: none; color: var(--dim); margin-left: 4px; }
+.sumG .k { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 2px; margin-top: 2px; }
+
+#trDev4 .g4 { display: grid; grid-template-columns: repeat(4, 1fr); height: 158px; }
+#trDev4 .cell { padding: 18px 26px 0; border-left: 1px solid var(--hair); }
+#trDev4 .cell:first-child { border-left: none; }
+#trDev4 .k { font-size: 22px; color: var(--txt); letter-spacing: 2px; }
+#trDev4 .v { font-family: var(--num); font-size: 44px; letter-spacing: -1px; line-height: 1.2; color: var(--txt); margin: 4px 0 8px; }
+#trDev4 .v u { font-size: 20px; text-decoration: none; color: var(--dim); margin-left: 4px; }
+#trDev4 .bar { height: 8px; }
+#trDev4 .bar i.idle { background: #5a7a99; box-shadow: none; }
+#trDev4 .bar i.fault { background: var(--alarm); box-shadow: none; }
+#trDev4 .bar i.off { background: #33465c; box-shadow: none; }
+#trDev4 .s { font-size: var(--fs-sub); color: var(--dim); margin-top: 8px; }
+#trDev4 .s b { color: var(--alarm); font-family: var(--num); }
+
+/* ==========================================================
+   BL · 品质与巡检
+   ========================================================== */
+.tabs { display: flex; gap: 10px; margin-left: auto; }
+.tab { appearance: none; background: rgba(120,190,240,.06); border: 1px solid var(--pnl-b);
+  color: var(--dim); font-family: var(--ff); font-size: 19px; letter-spacing: 2px;
+  padding: 6px 14px; cursor: pointer; white-space: nowrap; }
+.tab .tv { font-family: var(--num); font-size: 20px; margin-left: 8px; color: var(--txt); }
+.tab[aria-selected="true"] { border-color: rgba(34,211,238,.7); background: rgba(34,211,238,.14); color: var(--txt); }
+.tab[aria-selected="true"] .tv { color: var(--cy); }
+
+#blPareto .rows { position: absolute; top: 84px; bottom: 158px; left: 0; right: 0;
+  display: flex; flex-direction: column; justify-content: space-evenly; padding: 0 26px; }
+#blPareto .r { display: flex; align-items: center; gap: 18px; flex: 1; }
+#blPareto .n { flex: none; width: 190px; font-size: 23px; color: var(--txt); letter-spacing: 1px; }
+#blPareto .r.top1 .n { color: var(--cy); }
+#blPareto .bar { flex: 1; height: 18px; }
+#blPareto .r .v { flex: none; width: 130px; text-align: right; font-family: var(--num); font-size: 38px; letter-spacing: -1px; color: var(--txt); }
+#blPareto .r .v u { font-size: 19px; text-decoration: none; color: var(--dim); margin-left: 3px; }
+#blPareto .r .pct { flex: none; width: 118px; text-align: right; font-size: var(--fs-sub); color: var(--dim); }
+#blPareto .ft { position: absolute; left: 26px; right: 26px; bottom: 30px; padding: 16px 0 0; border-top: 1px solid var(--hair); font-size: 21px; color: var(--dim); letter-spacing: 1px; line-height: 1.6; }
+#blPareto .ft b { color: var(--cy); font-family: var(--num); font-weight: 400; }
+
+#blFpy .wrap { display: flex; align-items: center; gap: 26px; padding: 12px 26px 0; }
+#blFpy .big { font-family: var(--num); font-size: 72px; letter-spacing: -3px; color: var(--cy); line-height: 1; }
+#blFpy .big u { font-size: 26px; text-decoration: none; color: var(--dim); margin-left: 6px; letter-spacing: 0; }
+#blFpy .sub { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; margin-top: 8px; }
+#blFpy .sub b { color: var(--warn); font-family: var(--num); font-weight: 400; }
+
+#blInsp .rows { padding: 8px 26px 0; }
+#blInsp .r { padding: 12px 0 0; }
+#blInsp .r:first-child { padding-top: 4px; }
+#blInsp .k { display: flex; justify-content: space-between; font-size: 22px; color: var(--txt); letter-spacing: 1px; }
+#blInsp .k b { font-family: var(--num); font-size: 30px; font-weight: 400; color: var(--txt); }
+#blInsp .k b.ok { color: var(--ok); } #blInsp .k b.warn { color: var(--warn); }
+#blInsp .bar { height: 10px; margin-top: 8px; }
+#blInsp .lg { padding: 14px 26px 0; font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+#blInsp .lg i { display: inline-block; width: 3px; height: 16px; background: #fff; vertical-align: -3px; margin-right: 8px; }
+
+/* ==========================================================
+   BR · 交付 · 库存 · 出勤
+   ========================================================== */
+#brShip .wrap { display: flex; padding: 18px 26px 0; gap: 40px; }
+#brShip .hero { flex: none; width: 430px; }
+#brShip .hero .v { font-family: var(--num); font-size: 84px; letter-spacing: -3px; color: var(--cy); line-height: 1; }
+#brShip .hero .v u { font-size: 28px; text-decoration: none; color: var(--dim); margin-left: 8px; letter-spacing: 0; }
+#brShip .hero .k { font-size: 22px; color: var(--txt); letter-spacing: 2px; margin-top: 10px; }
+#brShip .kv { flex: 1; }
+#brShip .kv .r { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 0; border-top: 1px solid var(--hair); }
+#brShip .kv .r:first-child { border-top: none; }
+#brShip .kv .k { font-size: 22px; color: var(--dim); letter-spacing: 2px; }
+#brShip .kv .v { font-family: var(--num); font-size: 40px; letter-spacing: -1px; color: var(--txt); }
+#brShip .kv .v u { font-size: 20px; text-decoration: none; color: var(--dim); margin-left: 4px; }
+#brShip .kv .v.cy { color: var(--cy); } #brShip .kv .v.warn { color: var(--warn); }
+#brShip .bar { margin: 20px 26px 0; height: 14px; }
+
+#brLabor .g4 { display: grid; grid-template-columns: repeat(4, 1fr); height: 180px; }
+#brLabor .c { padding: 22px 26px 0; border-left: 1px solid var(--hair); }
+#brLabor .c:first-child { border-left: none; }
+#brLabor .v { font-family: var(--num); font-size: 52px; letter-spacing: -2px; line-height: 1.1; color: var(--txt); }
+#brLabor .v u { font-size: 21px; text-decoration: none; color: var(--dim); margin-left: 5px; letter-spacing: 0; }
+#brLabor .v b { font-size: 30px; color: var(--dim); font-weight: 400; margin-left: 6px; letter-spacing: 0; }
+#brLabor .v.cy { color: var(--cy); }
+#brLabor .k { font-size: 22px; color: var(--txt); letter-spacing: 2px; margin-top: 8px; }
+#brLabor .s { font-size: var(--fs-sub); color: var(--dim); margin-top: 4px; }
+
+#brStock .blk { padding: 16px 26px 0; }
+#brStock .blk + .blk { border-top: 1px solid var(--hair); margin-top: 16px; }
+#brStock .r1 { display: flex; justify-content: space-between; align-items: baseline; }
+#brStock .n { font-size: 22px; color: var(--txt); letter-spacing: 2px; }
+#brStock .n em { font-style: normal; font-size: var(--fs-sub); color: var(--dim); margin-left: 12px; letter-spacing: 0; }
+#brStock .q { font-family: var(--num); font-size: 38px; letter-spacing: -1px; color: var(--txt); }
+#brStock .q u { font-size: 19px; text-decoration: none; color: var(--dim); margin-left: 4px; }
+#brStock .bar { margin-top: 10px; height: 12px; }
+#brStock .s { display: flex; justify-content: space-between; font-size: var(--fs-sub); color: var(--dim); margin-top: 8px; }
+#brStock .s b { font-family: var(--num); font-weight: 400; }
+#brStock .s b.ok { color: var(--ok); } #brStock .s b.warn { color: var(--warn); }
+#brStock .ft { margin: 18px 26px 0; padding-top: 14px; border-top: 1px solid var(--hair); font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+#brStock .ft i { display: inline-block; width: 3px; height: 16px; background: #fff; vertical-align: -3px; margin-right: 8px; }
+
+/* ---------- 手机端（≤900px） ---------- */
+#mob { display: none; }
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  #viewport { display: none; }
+  #mob { display: block; background: #04070d; min-height: 100%; }
+}
+#mob { padding-bottom: 40px; }
+.m-wrap { max-width: 520px; margin: 0 auto; }
+.m-hd { background: #050a14; padding: 20px 16px 18px; border-bottom: 1px solid var(--hair); }
+.m-kick { font-size: 13px; letter-spacing: 1px; color: var(--dim); }
+.m-hd h1 { margin: 6px 0 0; font-size: 24px; line-height: 1.25; letter-spacing: 1px; }
+.m-meta { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; color: var(--dim); }
+.m-meta b { font-family: var(--num); font-size: 20px; color: var(--txt); }
+.m-card { background: rgba(8,20,40,.55); border-bottom: 1px solid var(--hair); padding: 16px; }
+.m-sec { font-size: 13px; letter-spacing: 2px; color: var(--dim); margin-bottom: 8px; }
+.m-sec b { font-size: 17px; letter-spacing: 1px; color: var(--cy); margin-left: 4px; }
+.m-concl { margin: 0 0 12px; font-size: 15px; line-height: 1.6; color: var(--dim); }
+.m-concl b { color: var(--txt); font-weight: 600; }
+.m-hero { display: flex; text-align: center; }
+.m-hero > div { flex: 1; border-left: 1px solid var(--hair); }
+.m-hero > div:first-child { border-left: none; }
+.m-hero b { display: block; font-family: var(--num); font-size: 26px; letter-spacing: -.5px; color: var(--txt); }
+.m-hero b u { font-size: 13px; text-decoration: none; color: var(--dim); margin-left: 2px; }
+.m-hero s { display: block; text-decoration: none; font-size: 13px; color: var(--dim); margin-top: 3px; }
+.m-hero b.cy { color: var(--cy); } .m-hero b.warn { color: var(--warn); } .m-hero b.ok { color: var(--ok); }
+.m-bar { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; color: var(--dim); }
+.m-bar span { flex: none; width: 72px; }
+.m-bar .tr { flex: 1; height: 8px; background: rgba(120,190,240,.12); position: relative; }
+.m-bar .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cy); }
+.m-bar .tr u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; }
+.m-bar b { flex: none; font-family: var(--num); font-size: 15px; color: var(--txt); font-weight: 400; }
+.m-kv { margin-top: 6px; }
+.m-kv .row { display: flex; justify-content: space-between; font-size: 14px; color: var(--dim); padding: 5px 0; border-top: 1px solid var(--hair); }
+.m-kv .row b { font-family: var(--num); font-size: 15px; color: var(--txt); font-weight: 400; }
+.m-ft { max-width: 520px; margin: 14px auto 0; font-size: 12px; color: rgba(139,163,196,.7); padding: 0 16px; line-height: 1.6; }
+
+/* ===== Pro 打磨层（8328 现役版质感升级：布局/内容零改动） ===== */
+.quad { background:
+  radial-gradient(1100px 360px at 50% 106%, rgba(30,140,255,.15), rgba(0,0,0,0) 70%),
+  radial-gradient(900px 400px at 50% -140px, rgba(20,90,180,.15), rgba(0,0,0,0) 70%),
+  radial-gradient(2px 2px at 8% 16%, rgba(255,255,255,.5), transparent 60%),
+  radial-gradient(2px 2px at 22% 7%, rgba(160,230,255,.42), transparent 60%),
+  radial-gradient(1.5px 1.5px at 39% 24%, rgba(255,255,255,.35), transparent 60%),
+  radial-gradient(2px 2px at 57% 5%, rgba(160,230,255,.40), transparent 60%),
+  radial-gradient(1.5px 1.5px at 74% 18%, rgba(255,255,255,.42), transparent 60%),
+  radial-gradient(2px 2px at 88% 9%, rgba(160,230,255,.42), transparent 60%),
+  #050a14; }
+.p { border: 1px solid rgba(120,190,240,.26);
+  box-shadow: inset 0 1px 0 rgba(140,220,255,.16), inset 0 0 26px rgba(24,110,190,.10),
+    0 10px 30px rgba(0,0,0,.45); }
+.p::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 5;
+  background: linear-gradient(90deg, rgba(34,211,238,.9), rgba(34,211,238,.12) 45%, rgba(34,211,238,.55)); }
+.ph { border-bottom: 1px solid rgba(120,190,240,.20);
+  background: linear-gradient(90deg, rgba(34,211,238,.13), rgba(34,211,238,.02) 58%); }
+.ph .tbar { box-shadow: 0 0 12px rgba(34,211,238,.75); }
+.bar, .bar i { border-radius: 5px; }
+.strip { background: linear-gradient(180deg, rgba(12,30,58,.72), rgba(6,16,34,.50));
+  border: 1px solid rgba(120,190,240,.24); }
+.strip::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, rgba(34,211,238,.8), rgba(34,211,238,.12) 50%, rgba(34,211,238,.5)); }
+.strip > .it { position: relative; z-index: 1; }
+.v.num, .strip .v, .outRow .v, #tlStats .v, #tlPeriods .v { text-shadow: 0 0 16px rgba(120,220,255,.30); }
+.tab, .stab { border-radius: 6px; }
+
+
+/* ===== Pro v2 布局优化层 ===== */
+.p, .strip { border-radius: 4px; }
+#tlHeroA .heroK { display: flex; justify-content: space-between; align-items: baseline;
+  padding: 12px 24px 0; font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+#tlHeroA .heroK em { font-style: normal; color: rgba(139,163,196,.7); letter-spacing: 0; }
+#tlHeroA .heroV { font-family: var(--num); font-size: 60px; line-height: 1.05; letter-spacing: -2px;
+  color: var(--txt); padding: 4px 24px 0; }
+#tlHeroA .heroV u { font-size: 22px; text-decoration: none; color: var(--dim); margin-left: 6px; letter-spacing: 0; }
+#tlHeroA .chips { display: flex; padding: 4px 24px 0; }
+#tlHeroA .cp { flex: 1; text-align: center; border-left: 1px solid var(--hair); padding: 2px 0 0; }
+#tlHeroA .cp:first-child { border-left: none; }
+#tlHeroA .cp b { display: block; font-size: 26px; line-height: 1.15; color: var(--txt); font-weight: 400; }
+#tlHeroA .cp b.cy { color: var(--cy); }
+#tlHeroA .cp span { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+#tlHeroA .rail { position: relative; height: 12px; background: rgba(120,190,240,.10); margin: 10px 24px 0; }
+#tlHeroA .rail i { position: absolute; left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, rgba(14,156,184,.85), rgba(34,211,238,.85)); }
+#tlHeroA .rail u { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #fff;
+  box-shadow: 0 0 8px rgba(255,255,255,.5); }
+#tlHeroA .cap { display: flex; justify-content: space-between; padding: 6px 24px 0;
+  font-size: var(--fs-sub); color: var(--dim); }
+#tlHeroA .cap b { color: var(--cy); font-family: var(--num); font-weight: 400; }
+#tlPeriodsB .pr2 { display: flex; align-items: center; gap: 14px; padding: 7px 24px 0; }
+#tlPeriodsB .pk { flex: none; width: 96px; font-size: 20px; color: var(--txt); letter-spacing: 1px; }
+#tlPeriodsB .pbar { flex: 1; height: 9px; background: rgba(120,190,240,.12); position: relative; }
+#tlPeriodsB .pbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cy); }
+#tlPeriodsB .pbar i.ok { background: var(--ok); }
+#tlPeriodsB .pbar i.warn { background: var(--warn); }
+#tlPeriodsB b { flex: none; width: 84px; text-align: right; font-size: 24px; font-weight: 400; color: var(--txt); }
+#tlPeriodsB b.ok { color: var(--ok); }
+#tlPeriodsB b.warn { color: var(--warn); }
+#tlGridC { display: grid; grid-template-columns: 1fr 1fr; }
+#tlGridC .gc { border-top: 1px solid var(--hair); padding: 10px 22px 0; }
+#tlGridC .gc:nth-child(2n) { border-left: 1px solid var(--hair); }
+#tlGridC .gc:nth-child(-n+2) { border-top: none; }
+#tlGridC .gk { font-size: var(--fs-sub); color: var(--dim); letter-spacing: 1px; }
+#tlGridC .gv { font-family: var(--num); font-size: 28px; line-height: 1.15; color: var(--txt);
+  letter-spacing: -1px; margin: 3px 0 2px; }
+#tlGridC .gv u { font-size: 18px; text-decoration: none; color: var(--dim); margin-left: 4px; letter-spacing: 0; }
+#tlGridC .gv.warn { color: var(--warn); }
+#tlGridC .gs { font-size: 17px; color: rgba(139,163,196,.75); letter-spacing: 0; }
+#blInspRows { position: absolute; top: 60px; bottom: 66px; left: 0; right: 0;
+  display: flex; flex-direction: column; justify-content: space-evenly; padding: 0 26px; }
+#blInspRows .r { padding: 0; }
+#blInsp .lg { position: absolute; bottom: 26px; left: 26px; right: 26px;
+  padding-top: 14px; border-top: 1px solid var(--hair); }
+#blFpy .wrap { padding-top: 26px; gap: 24px; }
+#blFpy .big { font-size: 76px; }
+
+</style>
+</head>
+<body>
+
+<div id="viewport"><div id="canvas">
+
+  <!-- ================= TL：01 生产实时进度 + 轮播舞台（宣传片位） ================= -->
+  <section class="quad" id="q-tl">
+    <div class="hd">
+      <i class="tbar"></i><b>A 事业部智能工厂中控平台</b>
+      <em>IRONING DIVISION · SMART FACTORY CONTROL CENTER</em>
+      <span class="dm" style="margin-left:8px">演示数据</span>
+    </div>
+
+    <div class="p" style="left:36px; top:112px; width:520px; height:280px">
+      <div class="ph"><i class="tbar"></i><b>01 · 生产实时进度</b><em class="sp">PRODUCTION</em></div>
+      <div class="pb" id="tlHeroA" style="top:56px; bottom:0"></div>
+    </div>
+    <div class="p" style="left:36px; top:408px; width:520px; height:172px">
+      <div class="ph"><i class="tbar"></i><b>近期完成进度</b><em>天 / 周 / 月</em></div>
+      <div class="pb" id="tlPeriodsB" style="top:56px; bottom:0"></div>
+    </div>
+    <div class="p" style="left:36px; top:596px; width:520px; height:236px">
+      <div class="ph"><i class="tbar"></i><b>运行与质量</b><em class="sp">RUN &amp; QUALITY</em></div>
+      <div class="pb" id="tlGridC" style="top:56px; bottom:0"></div>
+    </div>
+
+    <div class="p" id="tlStage" style="left:588px; top:112px; width:1296px; height:720px">
+      <div class="ph"><i class="tbar"></i><b>参观主视觉 · 轮播舞台</b><em class="sp" id="stageKick"></em></div>
+      <div class="stageWrap" id="stageWrap"></div>
+      <div class="sTabs" id="sTabBar"></div>
+    </div>
+
+    <div class="strip" id="tlStrip"></div>
+    <div class="note">来源：MES 报工汇总（ruspProductFPY2 按班次）· APS 班次日计划 · 数字为演示数据　·　轮播 ?scene=0|1|2 固定 / ?rot=秒</div>
+  </section>
+
+    <!-- ================= TR：02 设备运行 · 注塑 OEE ================= -->
+  <section class="quad" id="q-tr">
+    <div class="hd">
+      <span class="k2">02 · 设备运行与注塑 OEE　EQUIPMENT &amp; OEE</span>
+      <span class="dm" style="margin-left:8px">演示数据</span>
+      <div class="hdR"><span class="dt dtl"></span><span class="clk num clkl big">--:--:--</span></div>
+    </div>
+
+    <div class="p" style="left:36px; top:112px; width:560px; height:466px">
+      <div class="ph"><i class="tbar"></i><b>注塑综合效率 OEE</b><em class="sp">今日班次</em></div>
+      <div class="oeeWrap">
+        <div class="oeeRing" id="trRing"></div>
+        <div class="oeeAPQ" id="trAPQ"></div>
+      </div>
+      <div id="trFormula"></div>
+    </div>
+
+    <div class="p" style="left:628px; top:112px; width:604px; height:466px">
+      <div class="ph"><i class="tbar"></i><b>当班产出</b><em class="sp">注塑 · 装配</em></div>
+      <div id="trOut" class="pb" style="top:56px"></div>
+    </div>
+
+    <div class="p" style="left:1264px; top:112px; width:620px; height:466px">
+      <div class="ph"><i class="tbar"></i><b>设备总览</b><em class="sp">四工艺合计</em></div>
+      <div id="trSum" class="pb" style="top:56px"></div>
+    </div>
+
+    <div class="p" id="trDev4" style="left:36px; top:602px; width:1848px; height:222px">
+      <div class="ph"><i class="tbar"></i><b>四工艺设备状态</b><em>运行 / 待机 / 故障 / 离线</em></div>
+      <div class="g4" id="trDevG" style="margin-top:0"></div>
+    </div>
+
+    <div class="strip" id="trStrip" style="top:844px"></div>
+    <div class="note">来源：MES 设备状态上报（Basal_Equipment）· 注塑机台 OEE 三因子 · 装配产出 = MES 报工按装配工作中心汇总</div>
+  </section>
+
+  <!-- ================= BL：03 品质与巡检 ================= -->
+  <section class="quad" id="q-bl">
+    <div class="hd">
+      <i class="tbar"></i><b>03 · 品质与巡检</b>
+      <em>QUALITY &amp; PATROL</em>
+      <span class="dm" style="margin-left:8px">演示数据</span>
+    </div>
+
+    <div class="p" id="blPareto" style="left:36px; top:112px; width:1010px; height:708px">
+      <div class="ph"><i class="tbar"></i><b>不良 TOP 5</b>
+        <div class="tabs" id="qTabs" style="margin-left:auto"></div>
+      </div>
+      <div class="rows" id="blRows"></div>
+      <div class="ft" id="blFt"></div>
+    </div>
+
+    <div class="p" id="blFpy" style="left:1078px; top:112px; width:806px; height:258px">
+      <div class="ph"><i class="tbar"></i><b>当日直通率 FPY</b><em class="sp">近 14 天趋势</em></div>
+      <div class="wrap" id="blFpyBody"></div>
+    </div>
+
+    <div class="p" id="blInsp" style="left:1078px; top:394px; width:806px; height:426px">
+      <div class="ph"><i class="tbar"></i><b>巡检率 · 四工艺</b><em class="sp" id="blInspK"></em></div>
+      <div class="rows" id="blInspRows"></div>
+      <div class="lg"><i></i>白线 = 目标 95.0%　·　已完成巡检点位 / 应巡检点位</div>
+    </div>
+
+    <div class="strip" id="blStrip" style="top:844px"></div>
+    <div class="note">来源：MES 品质缺陷明细（PQC / FQC 判定）· MES 巡检计划与巡检记录 · 数字为演示数据</div>
+  </section>
+
+  <!-- ================= BR：04 交付 · 库存 · 出勤 ================= -->
+  <section class="quad" id="q-br">
+    <div class="hd">
+      <i class="tbar"></i><b>04 · 交付 · 库存 · 出勤</b>
+      <em>DELIVERY &amp; INVENTORY</em>
+      <span class="dm" style="margin-left:8px">演示数据</span>
+    </div>
+
+    <div class="p" id="brShip" style="left:36px; top:112px; width:1010px; height:378px">
+      <div class="ph"><i class="tbar"></i><b>出货进度</b><em id="brShipK"></em>
+        <div class="tabs" id="sTabs" style="margin-left:auto"></div>
+      </div>
+      <div class="wrap">
+        <div class="hero" id="brShipHero"></div>
+        <div class="kv" id="brShipKv"></div>
+      </div>
+      <div class="bar" id="brShipBar"><i></i></div>
+    </div>
+
+    <div class="p" id="brLabor" style="left:36px; top:506px; width:1010px; height:314px">
+      <div class="ph"><i class="tbar"></i><b>出勤与人均产出</b><em class="sp">当班 · 主任 / 班长统计</em></div>
+      <div class="g4" id="brLaborG"></div>
+    </div>
+
+    <div class="p" id="brStock" style="left:1078px; top:112px; width:806px; height:708px">
+      <div class="ph"><i class="tbar"></i><b>实时库存</b><em class="sp">成品 / 物料 / 注塑件</em></div>
+      <div id="brStockBody" class="pb" style="top:56px"></div>
+    </div>
+
+    <div class="strip" id="brStrip" style="top:844px"></div>
+    <div class="note">出货：T100 销售订单 + 出货单（真）· 库存源 WMS / IWMS、出勤源考勤系统尚未接入，本屏为演示数据</div>
+  </section>
+
+  <div id="bezel"></div>
+</div></div>
+
+<div id="mob"><div class="m-wrap" id="mobBody"></div></div>
+
+<script>
+/* ==========================================================================
+   数据层 —— 全部为演示数据；字段名 = 接入位，注释写明由哪个系统提供
+   业务笔记逐条落位：生产 / 设备 / 品质 / 交付库存 / 出勤（含装配产出）
+   ========================================================================== */
+const DATA = {
+  meta: { plant: '周巷二厂', shift: '白班', span: '08:00–20:00', asOf: '15:46', demo: true },
+
+  /* 轮播舞台：厂区全景 / 车间内景 / 宣传片（位置沿用原版上排·左上）
+     promo.src 接入片源后宣传片场景自动播放（CMS 资源上传 → 绑定）；
+     ?scene=0|1|2 固定某景，?rot=秒 改停留时长（0=关闭轮播），与 v1 约定一致 */
+  stage: { rot: 18 },
+  promo: { src: '', chapters: [ { t: '品牌篇', d: '30s' }, { t: '产品篇', d: '45s' }, { t: '智造篇', d: '60s' } ] },
+
+  prod: {
+    /* 实时完成进度 = 当前时刻 / 当班目标（来源：MES 报工汇总按班次 + APS 班次计划） */
+    shift: { name: '白班', plan: 20400, done: 13240, rate: 64.9, timeRate: 64.7, gap: 7160, remain: '4 小时 14 分' },
+    /* 近期完成进度（来源：MES ruspProductFPY2 按天聚合；计划来自 APS 日计划） */
+    periods: {
+      day:   { k: '今日',     range: '11-10 00:00 – 15:46', plan: 36500,  done: 18960,  rate: 51.9 },
+      week:  { k: '近 7 天',  range: '11-04 – 11-10',       plan: 219000, done: 187880, rate: 85.8 },
+      month: { k: '本月累计', range: '11-01 – 11-10',       plan: 365000, done: 268400, rate: 73.5 }
+    },
+    /* 近 14 天每日产出（万台）——迷你趋势线 */
+    trend: [3.21, 3.38, 3.25, 3.51, 3.40, 3.32, 3.56, 3.48, 3.39, 3.52, 3.45, 3.36, 3.58, 1.90]
+  },
+
+  /* 设备运行状态，按压铸 / 注塑 / 喷涂 / 装配四工艺分组
+     来源：MES 设备状态上报（Basal_Equipment + 状态表）；装配按线体工位计 */
+  device: {
+    total: 165, run: 150, idle: 9, fault: 5, off: 1,
+    groups: [
+      { n: '压铸', total: 26, run: 24, idle: 1, fault: 1, off: 0 },
+      { n: '注塑', total: 42, run: 38, idle: 2, fault: 1, off: 1 },
+      { n: '喷涂', total: 31, run: 27, idle: 2, fault: 2, off: 0 },
+      { n: '装配', total: 66, run: 61, idle: 4, fault: 1, off: 0 }
+    ]
+  },
+
+  /* 注塑 OEE 三因子 + 产出件数；装配当班产出（2026-11-11 补：业务笔记「装配产出」）
+     来源：MES 注塑机台状态（可用率）/ 标准节拍与实际产出（性能）/ 品质判定（良率）；
+     装配 = MES 报工按装配工作中心按班次汇总，装配为最终工序，产出即成品台数 */
+  inj: { oee: 78.4, oeeTgt: 85.0, a: 92.1, p: 88.6, q: 96.1, out: 46820, plan: 52000 },
+  asm: { out: 12450, plan: 13000 },
+
+  /* 品质：不良 TOP（帕累托）+ 巡检率，均按 天 / 周 / 月 三口径
+     来源：MES 品质缺陷明细（PQC/FQC 判定）＋ MES 巡检计划与巡检记录 */
+  quality: {
+    fpy: 96.8, fpyTgt: 97.0,
+    fpyTrend: [97.2, 96.6, 97.0, 96.4, 96.9, 97.1, 96.2, 96.8, 97.3, 96.5, 96.9, 96.4, 97.0, 96.8],
+    periods: {
+      day: {
+        k: '今日', range: '11-10 00:00 – 15:46', total: 128, inspRate: 91.6,
+        defects: [ { n: '外观划伤', v: 44 }, { n: '装配不良', v: 31 }, { n: '功能不良', v: 22 }, { n: '缺件', v: 17 }, { n: '尺寸超差', v: 14 } ],
+        insp: [ { n: '压铸', v: 88.2 }, { n: '注塑', v: 92.4 }, { n: '喷涂', v: 85.7 }, { n: '装配', v: 95.1 } ]
+      },
+      week: {
+        k: '本周', range: '11-04 – 11-10', total: 862, inspRate: 94.2,
+        defects: [ { n: '外观划伤', v: 292 }, { n: '装配不良', v: 214 }, { n: '功能不良', v: 152 }, { n: '缺件', v: 118 }, { n: '尺寸超差', v: 86 } ],
+        insp: [ { n: '压铸', v: 90.1 }, { n: '注塑', v: 94.6 }, { n: '喷涂', v: 89.3 }, { n: '装配', v: 95.8 } ]
+      },
+      month: {
+        k: '本月', range: '11-01 – 11-10', total: 3410, inspRate: 95.1,
+        defects: [ { n: '外观划伤', v: 1156 }, { n: '装配不良', v: 852 }, { n: '功能不良', v: 588 }, { n: '缺件', v: 462 }, { n: '尺寸超差', v: 352 } ],
+        insp: [ { n: '压铸', v: 91.5 }, { n: '注塑', v: 95.2 }, { n: '喷涂', v: 90.6 }, { n: '装配', v: 96.4 } ]
+      }
+    }
+  },
+
+  /* 出货：本月订单 / 已出货（来源：T100 销售订单 + 出货单） */
+  ship: {
+    periods: {
+      day:   { k: '今日', range: '11-10',         order: 9600,   shipped: 7400,   rate: 77.1 },
+      week:  { k: '本周', range: '11-04 – 11-10', order: 62000,  shipped: 51800,  rate: 83.5 },
+      month: { k: '本月', range: '11-01 – 11-10', order: 328000, shipped: 246000, rate: 75.0 }
+    }
+  },
+
+  /* 实时库存：成品库 / 物料库 / 注塑件（来源：WMS / IWMS 库存快照，当前无接口）
+     days = 可用天数；safe = 安全库存天数 */
+  stock: {
+    finished: { n: '成品库', sub: '待发成品', u: '台', q: 24180,  days: 1.2, safe: 2.0 },
+    material: { n: '物料库', sub: '物料与外购件', u: '件', q: 864000, days: 6.8, safe: 4.0 },
+    inj:      { n: '注塑件', sub: '注塑半成品', u: '件', q: 126000, days: 1.9, safe: 3.0 }
+  },
+
+  /* 出勤（主任 / 班长）+ 人均产出（来源：考勤系统 IAM / 门禁 / 钉钉，当前无接口）
+     perCapita = 当班产出 13,240 台 ÷ 出勤 612 人 = 21.6 台/人 */
+  labor: {
+    director: { n: '主任', on: 7, total: 8 },
+    leader:   { n: '班长', on: 19, total: 24 },
+    headcount: 612, planned: 648, rate: 94.4, perCapita: 21.6
+  }
+};
+
+/* ==========================================================================
+   运行时
+   ========================================================================== */
+(function () {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = s => document.querySelector(s);
+  const pad2 = n => String(n).padStart(2, '0');
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const wan = n => (n / 10000).toFixed(1);
+  function E(tag, attrs, p) {
+    const n = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (p) p.appendChild(n);
+    return n;
+  }
+
+  const qs = new URLSearchParams(location.search);
+  const QUAD = (qs.get('q') || '').toLowerCase();
+  const PREVIEW = !['tl', 'tr', 'bl', 'br'].includes(QUAD);
+  const BEZEL = Math.max(0, parseInt(qs.get('bezel') || '11', 10));
+  if (PREVIEW) document.body.classList.add('preview');
+  else document.body.classList.add('standalone', 'q-' + QUAD);
+
+  const BOOT = Date.now();
+  const TS = qs.get('ts') ? parseInt(qs.get('ts'), 10) : null;
+  const syncNow = () => (TS === null ? Date.now() : TS + (Date.now() - BOOT));
+  const WDAY = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  function fit() {
+    if (window.innerWidth <= 900) return;
+    const c = $('#canvas');
+    if (PREVIEW) {
+      const s = Math.min(window.innerWidth / 3840, window.innerHeight / 2160);
+      c.style.transform = 'scale(' + s + ')';
+      c.style.left = ((window.innerWidth - 3840 * s) / 2) + 'px';
+      c.style.top = ((window.innerHeight - 2160 * s) / 2) + 'px';
+      drawBezel();
+    } else {
+      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      c.style.transform = 'scale(' + Math.min(s, 1) + ')';
+      c.style.left = ((window.innerWidth - 1920 * Math.min(s, 1)) / 2) + 'px';
+      c.style.top = ((window.innerHeight - 1080 * Math.min(s, 1)) / 2) + 'px';
+    }
+  }
+  function drawBezel() {
+    const b = $('#bezel'); if (!b) return; b.innerHTML = '';
+    const B = BEZEL, S = 1920, T = 1080;
+    [[0,0,S,B],[0,T-B,S,B],[0,0,B,T],[S-B,0,B,T],[S,0,S,B],[S,T-B,S,B],[S,0,B,T],[S+S-B,0,B,T],
+     [0,T,S,B],[0,T+T-B,S,B],[0,T,B,T],[S-B,T,B,T],[S,T,S,B],[S,T+T-B,S,B],[S,T,B,T],[S+S-B,T,B,T]]
+      .forEach(r => {
+        const d = document.createElement('div'); d.className = 'bz';
+        d.style.cssText = 'left:' + r[0] + 'px;top:' + r[1] + 'px;width:' + r[2] + 'px;height:' + r[3] + 'px;';
+        b.appendChild(d);
+      });
+  }
+
+  /* ---------- 时钟 ---------- */
+  function clock() {
+    const d = new Date(syncNow());
+    const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    const ds = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + WDAY[d.getDay()];
+    document.querySelectorAll('.clkl').forEach(e => e.textContent = hm);
+    document.querySelectorAll('.dtl').forEach(e => e.textContent = ds);
+    const mc = $('#mClock'), md = $('#mDate');
+    if (mc) mc.textContent = hm;
+    if (md) md.textContent = pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + WDAY[d.getDay()];
+  }
+  let lastClock = -1;
+  function clockLoop() {
+    const s = Math.floor(syncNow() / 1000);
+    if (s !== lastClock) { lastClock = s; clock(); }
+    setTimeout(clockLoop, 250);
+  }
+
+  /* ---------- 迷你趋势线 ---------- */
+  function spark(host, w, h, arr, opts) {
+    opts = opts || {};
+    const svg = E('svg', { class: 'spark', viewBox: '0 0 ' + w + ' ' + h, width: w, height: h }, host);
+    const min = Math.min.apply(null, arr), max = Math.max.apply(null, arr);
+    const pad = (max - min) * 0.15 || 1;
+    const lo = min - pad, hi = max + pad;
+    const px = i => 6 + (w - 12) * i / (arr.length - 1);
+    const py = v => h - 8 - (h - 20) * (v - lo) / (hi - lo);
+    let d = '', area = '';
+    arr.forEach((v, i) => { d += (i ? 'L' : 'M') + px(i).toFixed(1) + ' ' + py(v).toFixed(1) + ' '; });
+    area = d + 'L' + px(arr.length - 1).toFixed(1) + ' ' + (h - 2) + ' L' + px(0).toFixed(1) + ' ' + (h - 2) + ' Z';
+    E('path', { d: area, fill: 'rgba(34,211,238,.12)', stroke: 'none' }, svg);
+    E('path', { d, fill: 'none', stroke: (opts.color || '#22d3ee'), 'stroke-width': 3 }, svg);
+    arr.forEach((v, i) => { if (i === arr.length - 1) E('circle', { cx: px(i), cy: py(v), r: 4.5, fill: opts.color || '#22d3ee' }, svg); });
+    if (opts.target != null) {
+      const ty = py(opts.target);
+      E('line', { x1: 6, y1: ty, x2: w - 6, y2: ty, stroke: 'rgba(251,191,36,.9)', 'stroke-width': 2, 'stroke-dasharray': '7 6' }, svg);
+    }
+    return svg;
+  }
+
+  /* ---------- TL：层级化左列（主 KPI / 近期达成 / 运行与质量） ---------- */
+  function renderTL() {
+    const p = DATA.prod, s = p.shift, dev = DATA.device, q = DATA.quality, inj = DATA.inj;
+    $('#tlHeroA').innerHTML =
+      '<div class="heroK"><span>今日产出</span><em>日计划 ' + fmt(p.periods.day.plan) + ' 台 · 达成 ' + p.periods.day.rate.toFixed(1) + '%</em></div>' +
+      '<div class="heroV num">' + fmt(p.periods.day.done) + '<u>台</u></div>' +
+      '<div class="chips">' +
+        '<div class="cp"><b class="num">' + fmt(s.plan) + '</b><span>当班计划</span></div>' +
+        '<div class="cp"><b class="num cy">' + fmt(s.done) + '</b><span>当班完成</span></div>' +
+        '<div class="cp"><b class="num">' + s.rate.toFixed(1) + '%</b><span>当班达成</span></div>' +
+      '</div>' +
+      '<div class="rail"><i style="width:' + s.rate + '%"></i><u style="left:' + s.timeRate + '%"></u></div>' +
+      '<div class="cap"><span>产出进度 <b>' + s.rate.toFixed(1) + '%</b></span><span>时间进度 <b>' + s.timeRate.toFixed(1) + '%</b></span></div>';
+    $('#tlPeriodsB').innerHTML = ['day', 'week', 'month'].map(key => {
+      const t = p.periods[key];
+      const cls = t.rate >= 95 ? 'ok' : (t.rate < 70 ? 'warn' : '');
+      return '<div class="pr2"><span class="pk">' + t.k + '</span>' +
+        '<div class="pbar"><i class="' + cls + '" style="width:' + t.rate + '%"></i></div>' +
+        '<b class="num ' + cls + '">' + t.rate.toFixed(1) + '%</b></div>';
+    }).join('');
+    const gc = (k, v, u, sub, cls) =>
+      '<div class="gc"><div class="gk">' + k + '</div>' +
+      '<div class="gv num ' + cls + '">' + v + '<u>' + u + '</u></div>' +
+      '<div class="gs">' + sub + '</div></div>';
+    $('#tlGridC').innerHTML =
+      gc('运行设备', dev.run + '/' + dev.total, '台', '待机 ' + dev.idle + ' · 故障 ' + dev.fault, '') +
+      gc('注塑 OEE', inj.oee.toFixed(1) + '%', '', '目标 ' + inj.oeeTgt.toFixed(0) + '% · 短板性能', 'warn') +
+      gc('今日不良', fmt(q.periods.day.total), '件', 'TOP1 外观划伤', 'warn') +
+      gc('在制工单', '46', '张', '未结 MES 工单', '');
+    $('#tlStrip').innerHTML =
+      '<div class="it"><div class="v cy">' + fmt(p.periods.day.done) + '<u>台</u></div><div class="k">今日产出</div></div>' +
+      '<div class="it"><div class="v">46<u>张</u></div><div class="k">在制工单</div></div>' +
+      '<div class="it"><div class="v">' + dev.run + '/' + dev.total + '<u>台</u></div><div class="k">运行设备</div></div>' +
+      '<div class="it"><div class="v warn">' + inj.oee.toFixed(1) + '<u>%</u></div><div class="k">注塑 OEE</div></div>' +
+      '<div class="it"><div class="v warn">' + fmt(q.periods.day.total) + '<u>件</u></div><div class="k">今日不良</div></div>' +
+      '<div class="it"><div class="v cy">' + q.fpy.toFixed(1) + '<u>%</u></div><div class="k">直通率 FPY</div></div>';
+  }
+
+  /* ---------- TL 轮播舞台：厂区全景 / 车间内景 / 宣传片（位置沿用原版上排） ---------- */
+  const STAGE_ROT = qs.get('rot') != null ? Math.max(0, parseFloat(qs.get('rot')) || 0) : (DATA.stage ? DATA.stage.rot : 18);
+  const STAGE_PIN0 = qs.get('scene') != null ? Math.max(0, Math.min(2, parseInt(qs.get('scene'), 10) || 0)) : null;
+  const SCENE_NAMES = ['厂区全景', '车间内景', '宣传片'];
+  let stagePin = STAGE_PIN0;
+  let stageCur = -1;
+
+  const isoPt = (X, Y, x, y, z) => [X + (x - y), Y + (x + y) * 0.5 - z];
+  function isoBox(X, Y, a, b, h, cTop, cL, cR) {
+    const t1 = isoPt(X, Y, 0, 0, h), t2 = isoPt(X, Y, a, 0, h), t3 = isoPt(X, Y, a, b, h), t4 = isoPt(X, Y, 0, b, h);
+    const g2 = isoPt(X, Y, a, 0, 0), g3 = isoPt(X, Y, a, b, 0), g4 = isoPt(X, Y, 0, b, 0);
+    const P = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    return '<polygon points="' + P([t1, t2, t3, t4]) + '" fill="' + cTop + '"/>' +
+           '<polygon points="' + P([t2, t3, g3, g2]) + '" fill="' + cR + '"/>' +
+           '<polygon points="' + P([t4, t3, g3, g4]) + '" fill="' + cL + '"/>';
+  }
+  const DOT_C = { g: '#34d399', y: '#fbbf24', r: '#f87171', b: '#38bdf8' };
+
+  function sceneFactory() {
+    const B = [
+      { n: '注塑车间',   X: 300,  Y: 210, a: 330, b: 230, h: 84,  s: '38/42 台运行 · OEE 78.4%', e: '2,556 kWh', dots: 'ggyggg' },
+      { n: '底板车间',   X: 700,  Y: 200, a: 240, b: 180, h: 62,  s: '低温线A · 负荷 99.2%', e: '1,360 kWh', dots: 'ggyg' },
+      { n: '装配一车间', X: 1010, Y: 190, a: 260, b: 190, h: 70,  s: '61/66 台运行', e: '1,283 kWh', dots: 'gggg' },
+      { n: '成品立体库', X: 1140, Y: 350, a: 150, b: 230, h: 130, s: '库位占用 678 个', e: '486 kWh', dots: 'ggg' },
+      { n: '装配三车间', X: 420,  Y: 400, a: 220, b: 150, h: 58,  s: '57/62 台运行', e: '1,024 kWh', dots: 'ggrg' },
+      { n: '装配二车间', X: 820,  Y: 405, a: 220, b: 155, h: 58,  s: '59/64 台运行', e: '1,187 kWh', dots: 'gggg' }
+    ];
+    let s = '<svg viewBox="0 0 1296 592" preserveAspectRatio="xMidYMid meet">';
+    /* 地面网格 */
+    for (let x = 0; x <= 1296; x += 81) s += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="592" stroke="rgba(120,190,240,.05)" stroke-width="1"/>';
+    for (let y = 0; y <= 592; y += 74) s += '<line x1="0" y1="' + y + '" x2="1296" y2="' + y + '" stroke="rgba(120,190,240,.05)" stroke-width="1"/>';
+    /* 厂房：按纵深排序绘制（先全部建筑，再统一标签，防前排遮挡文字） */
+    const sorted = B.slice().sort((u, v) => u.Y - v.Y);
+    sorted.forEach(b => {
+      s += isoBox(b.X, b.Y, b.a, b.b, b.h, '#1c4a7e', '#0d2447', '#12325a');
+      s += '<polyline points="' + [isoPt(b.X, b.Y, 0, 0, b.h), isoPt(b.X, b.Y, b.a, 0, b.h), isoPt(b.X, b.Y, b.a, b.b, b.h)].map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="none" stroke="rgba(34,211,238,.35)" stroke-width="1.5"/>';
+      const ds = b.dots;
+      ds.split('').forEach((c, i) => {
+        const p = isoPt(b.X, b.Y, b.a * (0.16 + 0.68 * i / Math.max(ds.length - 1, 1)), b.b * (0.25 + 0.5 * ((i * 7) % 10) / 10), b.h + 5);
+        s += '<rect x="-6" y="-6" width="12" height="12" transform="translate(' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + ') rotate(45)" fill="' + (DOT_C[c] || DOT_C.g) + '"/>';
+      });
+    });
+    sorted.forEach(b => {
+      const t1 = isoPt(b.X, b.Y, 0, 0, b.h);
+      const flip = t1[0] > 1080; /* 靠右缘的建筑标签向左展开 */
+      const ax = flip ? t1[0] - 7 : t1[0] + 7;
+      const an = flip ? 'text-anchor="end"' : '';
+      s += '<line x1="' + t1[0] + '" y1="' + (t1[1] - 4) + '" x2="' + t1[0] + '" y2="' + (t1[1] - 30) + '" stroke="rgba(34,211,238,.5)" stroke-width="1"/>';
+      s += '<text x="' + ax + '" y="' + (t1[1] - 40) + '" fill="#e8f4ff" font-size="21" letter-spacing="2" ' + an + '>' + b.n + '</text>';
+      s += '<text x="' + ax + '" y="' + (t1[1] - 16) + '" fill="#8ba3c4" font-size="16" ' + an + '>' + b.s + ' · ' + b.e + '</text>';
+    });
+    /* AGV 橙色光路 */
+    s += '<path d="M 20 578 C 250 545, 480 572, 700 556 S 1080 562, 1278 586" fill="none" stroke="rgba(255,159,67,.28)" stroke-width="16"/>';
+    s += '<path d="M 20 578 C 250 545, 480 572, 700 556 S 1080 562, 1278 586" fill="none" stroke="#ffb86b" stroke-width="3.5" stroke-dasharray="26 34" class="roadflow"/>';
+    s += '</svg><div class="wm">三维场景占位 · 正式版接厂房模型</div>';
+    return s;
+  }
+
+  function sceneInterior() {
+    let s = '<svg viewBox="0 0 1296 592" preserveAspectRatio="xMidYMid meet">';
+    for (let y = 120; y <= 560; y += 88) s += '<line x1="60" y1="' + y + '" x2="1236" y2="' + y + '" stroke="rgba(120,190,240,.05)" stroke-width="1"/>';
+    /* 顶部指标 */
+    const chips = [['节拍', '58 s'], ['在制', '320 台'], ['当班产出', '1,240 台']];
+    chips.forEach((c, i) => {
+      const cx = 400 + i * 260;
+      s += '<rect x="' + cx + '" y="52" width="220" height="64" fill="rgba(8,20,40,.72)" stroke="rgba(120,190,240,.2)"/>';
+      s += '<text x="' + (cx + 20) + '" y="80" fill="#8ba3c4" font-size="17" letter-spacing="2">' + c[0] + '</text>';
+      s += '<text x="' + (cx + 20) + '" y="106" fill="#22d3ee" font-size="26" font-family="Bahnschrift, DIN Alternate, sans-serif">' + c[1] + '</text>';
+    });
+    /* 传送带 */
+    s += '<rect x="110" y="392" width="1076" height="24" fill="#12325a" stroke="rgba(120,190,240,.25)"/>';
+    for (let x = 130; x < 1180; x += 42) s += '<circle cx="' + x + '" cy="404" r="6" fill="rgba(120,190,240,.18)"/>';
+    /* 八工位 */
+    for (let i = 0; i < 8; i++) {
+      const x = 172 + i * 136;
+      const st = i === 5 ? 'y' : 'g';
+      s += '<line x1="' + x + '" y1="392" x2="' + x + '" y2="316" stroke="rgba(120,190,240,.4)" stroke-width="2"/>';
+      s += '<rect x="' + (x - 26) + '" y="264" width="52" height="52" fill="' + (st === 'y' ? 'rgba(251,191,36,.16)' : 'rgba(52,211,153,.14)') + '" stroke="' + DOT_C[st] + '" stroke-width="1.5"/>';
+      s += '<text x="' + x + '" y="248" text-anchor="middle" fill="#cfe6f7" font-size="17">工位 ' + (i + 1) + '</text>';
+    }
+    s += '<text x="60" y="470" fill="#8ba3c4" font-size="17" letter-spacing="2">装配一线 · 八工位 · 1 个工位预警（琥珀）</text>';
+    s += '</svg><div class="wm">内景占位 · 待车间建模</div>';
+    return s;
+  }
+
+  function scenePromo() {
+    const pr = DATA.promo || {};
+    const chapters = (pr.chapters || []).map((c, i) =>
+      '<div class="ch"><b>0' + (i + 1) + ' · ' + c.t + '</b><s>' + c.d + '</s></div>').join('');
+    return (pr.src
+        ? '<video src="' + pr.src + '" autoplay muted loop playsinline></video>'
+        : '<div class="poster"><div class="playBtn"></div><div class="pt">宣传片播放位</div>' +
+          '<div class="ps">片源接入后自动轮播 · CMS 资源上传并绑定本位</div></div>') +
+      '<div class="wm">' + (pr.src ? '' : '视频源待接入') + '</div>' +
+      '<div class="chapters">' + chapters + '</div>';
+  }
+
+  function buildStage() {
+    $('#stageWrap').innerHTML =
+      '<div class="scene" id="sc1">' + sceneFactory() + '</div>' +
+      '<div class="scene" id="sc2">' + sceneInterior() + '</div>' +
+      '<div class="scene" id="sc3">' + scenePromo() + '</div>';
+    $('#sTabBar').innerHTML = SCENE_NAMES.map((n, i) =>
+      '<button class="stab" type="button" data-i="' + i + '"><span>' + (i + 1) + ' · ' + n + '</span><i class="pr"></i></button>').join('');
+    $('#sTabBar').addEventListener('click', e => {
+      const b = e.target.closest ? e.target.closest('.stab') : null;
+      if (!b) return;
+      stagePin = parseInt(b.dataset.i, 10);
+      stageCur = -1; stageTick();
+    });
+    $('#stageKick').textContent = SCENE_NAMES.join(' / ') + ' · ' +
+      (stagePin != null ? '已固定：' + SCENE_NAMES[stagePin] : (STAGE_ROT > 0 ? STAGE_ROT + ' 秒 / 景 · 点击页签固定' : '轮播关闭'));
+  }
+
+  function stageTick() {
+    let idx, prog;
+    if (stagePin != null) { idx = stagePin; prog = 100; }
+    else if (STAGE_ROT <= 0) { idx = 0; prog = 100; }
+    else {
+      const t = Math.floor(syncNow() / 1000);
+      idx = Math.floor(t / STAGE_ROT) % 3;
+      prog = (t % STAGE_ROT) / STAGE_ROT * 100;
+    }
+    if (idx !== stageCur) {
+      stageCur = idx;
+      document.querySelectorAll('#stageWrap .scene').forEach((el, i) => el.classList.toggle('on', i === idx));
+      document.querySelectorAll('#stageWrap video').forEach((v, i) => {
+        try { if (i === idx) v.play(); else v.pause(); } catch (err) {}
+      });
+    }
+    document.querySelectorAll('#sTabBar .stab').forEach((el, i) => {
+      el.classList.toggle('on', i === idx);
+      const pr = el.querySelector('.pr');
+      if (pr) pr.style.width = (i === idx ? prog : 0) + '%';
+    });
+  }
+
+  /* ---------- TR ---------- */
+  function ringSVG(pct, target, size, lab) {
+    const r = 86, cx = 110, cy = 110, C = 2 * Math.PI * r;
+    const col = pct >= target ? '#34d399' : '#fbbf24';
+    let s = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 220 220">';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="rgba(120,190,240,.13)" stroke-width="13"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="13" stroke-linecap="butt" transform="rotate(-90 ' + cx + ' ' + cy + ')" stroke-dasharray="' + (C * pct / 100).toFixed(1) + ' ' + C.toFixed(1) + '"/>';
+    const ang = 2 * Math.PI * target / 100 - Math.PI / 2;
+    const x1 = cx + (r - 13) * Math.cos(ang), y1 = cy + (r - 13) * Math.sin(ang);
+    const x2 = cx + (r + 13) * Math.cos(ang), y2 = cy + (r + 13) * Math.sin(ang);
+    s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#fff" stroke-width="3"/>';
+    s += '<text x="' + cx + '" y="104" text-anchor="middle" class="val">' + pct.toFixed(1) + '</text>';
+    s += '<text x="' + cx + '" y="138" text-anchor="middle" class="lab">' + lab + '</text>';
+    for (let i = 0; i < 44; i++) {
+      const a = -Math.PI / 2 + i / 44 * 2 * Math.PI;
+      const r1 = 64, r2 = i % 4 === 0 ? 53 : 58;
+      s += '<line x1="' + (110 + r1 * Math.cos(a)).toFixed(1) + '" y1="' + (110 + r1 * Math.sin(a)).toFixed(1) +
+        '" x2="' + (110 + r2 * Math.cos(a)).toFixed(1) + '" y2="' + (110 + r2 * Math.sin(a)).toFixed(1) +
+        '" stroke="rgba(110,200,255,.35)" stroke-width="' + (i % 4 === 0 ? 2 : 1) + '"/>';
+    }
+    s += '</svg>';
+    return s;
+  }
+  function renderTR() {
+    const i = DATA.inj, d = DATA.device, a = DATA.asm;
+    $('#trRing').innerHTML = ringSVG(i.oee, i.oeeTgt, 260, '注塑 OEE');
+    $('#trAPQ').innerHTML =
+      apq('可用率 A', i.a, 100) + apq('性能 P', i.p, 100) + apq('良率 Q', i.q, 100);
+    function apq(k, v, tgt) {
+      return '<div class="r"><div class="k">' + k + '<b>' + v.toFixed(1) + '%</b></div>' +
+        '<div class="bar"><i style="width:' + v + '%"></i><u style="left:' + (tgt - 1.5) + 'px;opacity:0"></u></div></div>';
+    }
+    $('#trFormula').innerHTML = 'OEE = 可用率 × 性能 × 良率<br>= <b>' + i.a.toFixed(1) + '% × ' + i.p.toFixed(1) + '% × ' + i.q.toFixed(1) + '% = ' + i.oee.toFixed(1) + '%</b><br>短板在性能，可用率不是瓶颈　·　白刻度 = 目标 ' + i.oeeTgt.toFixed(0) + '%';
+
+    const ip = i.out / i.plan * 100, ap = a.out / a.plan * 100;
+    $('#trOut').innerHTML =
+      '<div class="outRow"><div class="k">注塑产出 · 当班<em>计划 ' + fmt(i.plan) + ' 件</em></div>' +
+        '<div class="v num">' + fmt(i.out) + '<u>件</u><b>' + ip.toFixed(1) + '%</b></div>' +
+        '<div class="bar"><i style="width:' + ip + '%"></i></div>' +
+        '<div class="s">达成 ' + ip.toFixed(1) + '% · 缺口 ' + fmt(i.plan - i.out) + ' 件</div></div>' +
+      '<div class="outRow"><div class="k">装配产出 · 当班<em>计划 ' + fmt(a.plan) + ' 台</em></div>' +
+        '<div class="v num">' + fmt(a.out) + '<u>台</u><b>' + ap.toFixed(1) + '%</b></div>' +
+        '<div class="bar"><i style="width:' + ap + '%"></i></div>' +
+        '<div class="s">达成 ' + ap.toFixed(1) + '% · 装配为最终工序，产出即成品台数</div></div>';
+
+    const runRate = d.run / d.total * 100;
+    $('#trSum').innerHTML =
+      '<div class="sumHero"><div class="v num">' + runRate.toFixed(1) + '<u>%</u></div><div class="s">设备运行率<br>' + d.run + ' / ' + d.total + ' 台在跑</div></div>' +
+      '<div class="sumG">' +
+        '<div class="c"><div class="v num ok">' + d.run + '<u>台</u></div><div class="k">运行</div></div>' +
+        '<div class="c"><div class="v num">' + d.idle + '<u>台</u></div><div class="k">待机</div></div>' +
+        '<div class="c"><div class="v num alarm">' + d.fault + '<u>台</u></div><div class="k">故障</div></div>' +
+        '<div class="c"><div class="v num">' + d.off + '<u>台</u></div><div class="k">离线</div></div>' +
+      '</div>';
+
+    $('#trDevG').innerHTML = d.groups.map(g => {
+      const pct = n => (g.total ? (n / g.total * 100) : 0).toFixed(1) + '%';
+      return '<div class="cell"><div class="k">' + g.n + '工艺</div>' +
+        '<div class="v num">' + g.run + '<u>/ ' + g.total + ' 台</u></div>' +
+        '<div class="bar">' +
+          '<i style="width:' + pct(g.run) + '"></i>' +
+          '<i class="idle" style="width:' + pct(g.idle) + ';left:auto;right:0;margin-right:' + pct(g.off) + '"></i>' +
+          '<i class="fault" style="width:' + pct(g.fault) + ';left:auto;right:0;margin-right:0"></i>' +
+          '<i class="off" style="width:' + pct(g.off) + ';left:auto;right:0"></i>' +
+        '</div>' +
+        '<div class="s">待机 ' + g.idle + ' · 故障 <b>' + g.fault + '</b> · 离线 ' + g.off + '</div></div>';
+    }).join('');
+
+    $('#trStrip').innerHTML =
+      '<div class="it"><div class="v">' + d.total + '<u>台</u></div><div class="k">设备总数</div></div>' +
+      '<div class="it"><div class="v ok">' + d.run + '<u>台</u></div><div class="k">运行中</div></div>' +
+      '<div class="it"><div class="v alarm">' + d.fault + '<u>台</u></div><div class="k">故障</div></div>' +
+      '<div class="it"><div class="v">' + fmt(i.out) + '<u>件</u></div><div class="k">注塑产出 · 当班</div></div>' +
+      '<div class="it"><div class="v cy">' + fmt(a.out) + '<u>台</u></div><div class="k">装配产出 · 当班</div></div>' +
+      '<div class="it"><div class="v warn">' + i.oee.toFixed(1) + '<u>%</u></div><div class="k">注塑 OEE</div></div>';
+  }
+
+  /* ---------- 期间页签 ---------- */
+  const periodState = { quality: 'day', ship: 'month' };
+  const PERIODS = [['day', '今日'], ['week', '本周'], ['month', '本月']];
+
+  function buildTabs(hostSel, kind, valueOf) {
+    const host = $(hostSel); if (!host) return;
+    host.innerHTML = PERIODS.map(([k, label]) => {
+      const v = valueOf(k);
+      return '<button class="tab" type="button" data-kind="' + kind + '" data-p="' + k + '" aria-selected="' +
+        (periodState[kind] === k) + '"><span>' + label + '</span><span class="tv num">' + v + '</span></button>';
+    }).join('');
+  }
+  function syncTabStates() {
+    document.querySelectorAll('.tab').forEach(b => {
+      b.setAttribute('aria-selected', String(periodState[b.dataset.kind] === b.dataset.p));
+    });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('.tab') : null;
+    if (!b) return;
+    periodState[b.dataset.kind] = b.dataset.p;
+    syncTabStates();
+    if (b.dataset.kind === 'quality') renderBL();
+    else renderBR();
+  });
+
+  /* ---------- BL ---------- */
+  function renderBL() {
+    const p = DATA.quality.periods[periodState.quality];
+    const top2 = (p.defects[0].v + p.defects[1].v) / p.total * 100;
+    const max = p.defects[0].v;
+
+    buildTabs('#qTabs', 'quality', k => fmt(DATA.quality.periods[k].total) + '件');
+    $('#blRows').innerHTML = p.defects.map((dd, i) =>
+      '<div class="r' + (i === 0 ? ' top1' : '') + '">' +
+        '<div class="n">' + dd.n + '</div>' +
+        '<div class="bar"><i class="' + (i === 0 ? '' : '') + '" style="width:' + (dd.v / max * 100) + '%;opacity:' + (1 - i * 0.13) + '"></i></div>' +
+        '<div class="v num">' + dd.v + '<u>件</u></div>' +
+        '<div class="pct">占比 ' + (dd.v / p.total * 100).toFixed(1) + '%</div></div>').join('');
+    $('#blFt').innerHTML = '口径：' + p.k + ' · ' + p.range + '　·　TOP1 + TOP2 合计 <b>' + top2.toFixed(1) + '%</b>　·　' + p.defects[0].n + '集中于装配工序，与瓶颈线同源，已开整改单跟踪';
+
+    /* FPY */
+    const f = DATA.quality;
+    $('#blFpyBody').innerHTML =
+      '<div style="flex:none"><div class="big num">' + f.fpy.toFixed(1) + '<u>%</u></div>' +
+      '<div class="sub">目标 <b>' + f.fpyTgt.toFixed(1) + '%</b> · 距目标 ' + (f.fpy - f.fpyTgt).toFixed(1) + 'pt · 近 14 天</div></div>';
+    spark($('#blFpyBody'), 470, 150, f.fpyTrend, { target: f.fpyTgt, color: '#22d3ee' });
+
+    /* 巡检率 */
+    buildTabs && 0;
+    $('#blInspK').textContent = p.k + ' · ' + p.range;
+    $('#blInspRows').innerHTML = p.insp.map(x => {
+      const cls = x.v >= 95 ? 'ok' : 'warn';
+      return '<div class="r"><div class="k">' + x.n + '工艺<b class="num ' + cls + '">' + x.v.toFixed(1) + '%</b></div>' +
+        '<div class="bar"><i class="' + (cls === 'warn' ? 'warn' : 'ok') + '" style="width:' + x.v + '%"></i>' +
+        '<u style="left:' + 95 + '%"></u></div></div>';
+    }).join('');
+
+    const worst = p.insp.reduce((m, x) => x.v < m.v ? x : m, p.insp[0]);
+    $('#blStrip').innerHTML =
+      '<div class="it"><div class="v warn">' + fmt(p.total) + '<u>件</u></div><div class="k">' + p.k + '不良</div></div>' +
+      '<div class="it"><div class="v">' + p.defects[0].n + '</div><div class="k">TOP1 · ' + (p.defects[0].v / p.total * 100).toFixed(1) + '%</div></div>' +
+      '<div class="it"><div class="v">' + top2.toFixed(1) + '<u>%</u></div><div class="k">TOP2 合计占比</div></div>' +
+      '<div class="it"><div class="v ' + (p.inspRate >= 95 ? 'ok' : 'warn') + '">' + p.inspRate.toFixed(1) + '<u>%</u></div><div class="k">' + p.k + '巡检率</div></div>' +
+      '<div class="it"><div class="v warn">' + worst.v.toFixed(1) + '<u>%</u></div><div class="k">最低 · ' + worst.n + '</div></div>' +
+      '<div class="it"><div class="v cy">' + DATA.quality.fpy.toFixed(1) + '<u>%</u></div><div class="k">直通率 FPY</div></div>';
+  }
+
+  /* ---------- BR ---------- */
+  function renderBR() {
+    const sp = DATA.ship.periods[periodState.ship];
+    const st = DATA.stock, lb = DATA.labor;
+
+    buildTabs('#sTabs', 'ship', k => DATA.ship.periods[k].rate.toFixed(1) + '%');
+    $('#brShipK').textContent = sp.k + ' · ' + sp.range;
+    $('#brShipHero').innerHTML =
+      '<div class="v num">' + sp.rate.toFixed(1) + '<u>%</u></div><div class="k">' + sp.k + '出货完成率</div>';
+    $('#brShipKv').innerHTML =
+      '<div class="r"><div class="k">' + sp.k + '订单</div><div class="v num">' + wan(sp.order) + '<u>万台</u></div></div>' +
+      '<div class="r"><div class="k">已出货</div><div class="v num cy">' + wan(sp.shipped) + '<u>万台</u></div></div>' +
+      '<div class="r"><div class="k">未出货</div><div class="v num warn">' + wan(sp.order - sp.shipped) + '<u>万台</u></div></div>';
+    const bar = $('#brShipBar');
+    bar.querySelector('i').style.width = sp.rate + '%';
+
+    $('#brLaborG').innerHTML =
+      '<div class="c"><div class="v num">' + lb.director.on + '<b>/ ' + lb.director.total + ' 人</b></div><div class="k">主任出勤</div><div class="s">缺勤 ' + (lb.director.total - lb.director.on) + ' 人</div></div>' +
+      '<div class="c"><div class="v num">' + lb.leader.on + '<b>/ ' + lb.leader.total + ' 人</b></div><div class="k">班长出勤</div><div class="s">缺勤 ' + (lb.leader.total - lb.leader.on) + ' 人</div></div>' +
+      '<div class="c"><div class="v num">' + lb.rate.toFixed(1) + '<u>%</u></div><div class="k">全厂出勤率</div><div class="s">在岗 ' + lb.headcount + ' / 应到 ' + lb.planned + ' 人</div></div>' +
+      '<div class="c"><div class="v num cy">' + lb.perCapita.toFixed(1) + '<u>台/人</u></div><div class="k">人均产出</div><div class="s">当班产出 ÷ 出勤 ' + lb.headcount + ' 人</div></div>';
+
+    const maxDay = 8;
+    $('#brStockBody').innerHTML = Object.values(st).map(x => {
+      const lack = x.days < x.safe;
+      return '<div class="blk"><div class="r1"><div class="n">' + x.n + '<em>' + x.sub + '</em></div>' +
+        '<div class="q num">' + fmt(x.q) + '<u>' + x.u + '</u></div></div>' +
+        '<div class="bar"><i class="' + (lack ? 'warn' : 'ok') + '" style="width:' + (x.days / maxDay * 100) + '%"></i>' +
+        '<u style="left:' + (x.safe / maxDay * 100) + '%"></u></div>' +
+        '<div class="s"><span>可用 <b class="' + (lack ? 'warn' : 'ok') + '">' + x.days.toFixed(1) + ' 天</b></span><span>安全库存 ' + x.safe.toFixed(1) + ' 天' + (lack ? ' · 低于安全线' : '') + '</span></div></div>';
+    }).join('') +
+    '<div class="ft"><i></i>白线 = 安全库存水位　·　库存源 WMS / IWMS 尚未接入，当前为演示值</div>';
+
+    $('#brStrip').innerHTML =
+      '<div class="it"><div class="v cy">' + wan(sp.order) + '<u>万台</u></div><div class="k">' + sp.k + '订单</div></div>' +
+      '<div class="it"><div class="v">' + wan(sp.shipped) + '<u>万台</u></div><div class="k">已出货</div></div>' +
+      '<div class="it"><div class="v warn">' + st.finished.days.toFixed(1) + '<u>天</u></div><div class="k">成品库存可用</div></div>' +
+      '<div class="it"><div class="v ok">' + lb.rate.toFixed(1) + '<u>%</u></div><div class="k">全厂出勤率</div></div>' +
+      '<div class="it"><div class="v cy">' + lb.perCapita.toFixed(1) + '<u>台/人</u></div><div class="k">人均产出</div></div>';
+  }
+
+  /* ---------- 手机端 ---------- */
+  function renderMob() {
+    const p = DATA.prod, s = p.shift, dev = DATA.device, i = DATA.inj, a = DATA.asm,
+          q = DATA.quality, sp = DATA.ship.periods.month, st = DATA.stock, lb = DATA.labor;
+    const pct = (n, t) => (t ? (n / t * 100) : 0).toFixed(1);
+    $('#mobBody').innerHTML =
+      '<header class="m-hd"><div class="m-kick">周巷二厂 · ' + DATA.meta.shift + ' ' + DATA.meta.span + ' · 演示数据</div>' +
+      '<h1>A 事业部智能工厂中控</h1><div class="m-meta"><span id="mDate"></span><b id="mClock" class="num"></b></div></header>' +
+
+      '<section class="m-card"><div class="m-sec">01 · <b>生产实时进度</b></div>' +
+      '<p class="m-concl">' + s.name + '达成 <b>' + s.rate.toFixed(1) + '%</b>，与时间进度 ' + s.timeRate.toFixed(1) + '% 基本同步；今日累计落后日计划。</p>' +
+      '<div class="m-hero"><div><b class="cy">' + fmt(p.periods.day.done) + '<u>台</u></b><s>今日产出</s></div>' +
+      '<div><b>' + s.rate.toFixed(1) + '<u>%</u></b><s>当班达成</s></div>' +
+      '<div><b>' + fmt(s.gap) + '<u>台</u></b><s>距当班目标</s></div></div>' +
+      '<div class="m-kv" style="margin-top:8px">' +
+        ['day', 'week', 'month'].map(k => { const t = p.periods[k];
+          return '<div class="row"><span>' + t.k + '完成 / 计划</span><b>' + fmt(t.done) + ' / ' + fmt(t.plan) + ' · ' + t.rate.toFixed(1) + '%</b></div>'; }).join('') +
+      '</div></section>' +
+
+      '<section class="m-card"><div class="m-sec">02 · <b>设备运行与注塑 OEE</b></div>' +
+      '<p class="m-concl">注塑 OEE <b>' + i.oee.toFixed(1) + '%</b>（目标 ' + i.oeeTgt.toFixed(0) + '%），短板在性能 ' + i.p.toFixed(1) + '%；四工艺 ' + dev.total + ' 台设备中故障 ' + dev.fault + ' 台。</p>' +
+      '<div class="m-hero"><div><b class="warn">' + i.oee.toFixed(1) + '<u>%</u></b><s>注塑 OEE</s></div>' +
+      '<div><b class="cy">' + fmt(i.out) + '<u>件</u></b><s>注塑产出</s></div>' +
+      '<div><b class="cy">' + fmt(a.out) + '<u>台</u></b><s>装配产出</s></div></div>' +
+      '<div style="margin-top:10px">' + dev.groups.map(g =>
+        '<div class="m-bar"><span>' + g.n + '工艺</span><div class="tr"><i style="width:' + pct(g.run, g.total) + '%"></i></div><b>' + g.run + '/' + g.total + '</b></div>').join('') + '</div>' +
+      '<div class="m-kv" style="margin-top:8px">' +
+        '<div class="row"><span>可用率 / 性能 / 良率</span><b>' + i.a.toFixed(1) + ' / ' + i.p.toFixed(1) + ' / ' + i.q.toFixed(1) + '%</b></div>' +
+        '<div class="row"><span>注塑产出 / 计划</span><b>' + fmt(i.out) + ' / ' + fmt(i.plan) + ' 件</b></div>' +
+        '<div class="row"><span>装配产出 / 计划</span><b>' + fmt(a.out) + ' / ' + fmt(a.plan) + ' 台</b></div></div></section>' +
+
+      '<section class="m-card"><div class="m-sec">03 · <b>品质与巡检</b></div>' +
+      '<p class="m-concl">今日不良 <b>' + fmt(q.periods.day.total) + ' 件</b>，外观划伤 + 装配不良占 58.6%；喷涂巡检率 ' + q.periods.day.insp[2].v.toFixed(1) + '% 最低。</p>' +
+      '<div class="m-hero"><div><b class="warn">' + fmt(q.periods.day.total) + '<u>件</u></b><s>今日不良</s></div>' +
+      '<div><b>' + q.periods.day.inspRate.toFixed(1) + '<u>%</u></b><s>巡检率</s></div>' +
+      '<div><b class="cy">' + q.fpy.toFixed(1) + '<u>%</u></b><s>直通率 FPY</s></div></div>' +
+      '<div style="margin-top:10px">' + q.periods.day.defects.slice(0, 5).map(dd =>
+        '<div class="m-bar"><span style="width:72px">' + dd.n + '</span><div class="tr"><i style="width:' + (dd.v / q.periods.day.defects[0].v * 100) + '%"></i></div><b>' + dd.v + '件</b></div>').join('') + '</div>' +
+      '<div class="m-kv" style="margin-top:8px">' + q.periods.day.insp.map(x =>
+        '<div class="row"><span>' + x.n + '巡检率</span><b>' + x.v.toFixed(1) + '%</b></div>').join('') + '</div></section>' +
+
+      '<section class="m-card"><div class="m-sec">04 · <b>交付 · 库存 · 出勤</b></div>' +
+      '<p class="m-concl">本月已出货 <b>' + sp.rate.toFixed(1) + '%</b>；成品库 ' + st.finished.days.toFixed(1) + ' 天、注塑件 ' + st.inj.days.toFixed(1) + ' 天低于安全线。</p>' +
+      '<div class="m-hero"><div><b class="cy">' + sp.rate.toFixed(1) + '<u>%</u></b><s>本月出货</s></div>' +
+      '<div><b class="warn">' + st.finished.days.toFixed(1) + '<u>天</u></b><s>成品库可用</s></div>' +
+      '<div><b>' + lb.perCapita.toFixed(1) + '<u>台/人</u></b><s>人均产出</s></div></div>' +
+      '<div class="m-kv" style="margin-top:8px">' +
+        '<div class="row"><span>本月订单 / 已出货</span><b>' + wan(sp.order) + ' / ' + wan(sp.shipped) + ' 万台</b></div>' +
+        '<div class="row"><span>成品库 / 物料库 / 注塑件</span><b>' + st.finished.days.toFixed(1) + ' / ' + st.material.days.toFixed(1) + ' / ' + st.inj.days.toFixed(1) + ' 天</b></div>' +
+        '<div class="row"><span>主任 / 班长 / 全厂出勤</span><b>' + lb.director.on + '/' + lb.director.total + ' · ' + lb.leader.on + '/' + lb.leader.total + ' · ' + lb.rate.toFixed(1) + '%</b></div></div></section>' +
+
+      '<div class="m-ft">出货源 T100 为真；库存源 WMS/IWMS、出勤源考勤系统尚未接入，本屏为演示数据。</div>';
+  }
+
+  /* ---------- 版本自动刷新：http(s) 下每 60s 比对 /api/build，变了整页 reload（file:// 直开跳过） ---------- */
+  if (location.protocol.indexOf('http') === 0) {
+    let build0 = null;
+    async function pollBuild() {
+      try {
+        const j = await (await fetch('/api/build', { cache: 'no-store' })).json();
+        if (build0 === null) build0 = j.build;
+        else if (j.build !== build0) location.reload();
+      } catch (e) {}
+    }
+    setInterval(pollBuild, 60000);
+    pollBuild();
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot() {
+    renderTL(); renderTR(); renderBL(); renderBR(); renderMob(); buildStage();
+    clock(); clockLoop(); stageTick(); setInterval(stageTick, 300); fit();
+    window.addEventListener('resize', fit);
+  }
+  boot();
+})();
+</script>
+<script>window.addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.textContent='演示数据';d.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99999;background:rgba(0,0,0,.55);color:#fff;font:12px/1.6 -apple-system,"PingFang SC",sans-serif;padding:5px 12px;border-radius:999px;pointer-events:none;letter-spacing:.5px';document.body.appendChild(d);});</script>
+</body>
+</html>
